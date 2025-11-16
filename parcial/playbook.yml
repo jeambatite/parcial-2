@@ -1,0 +1,36 @@
+- name: Configurar servidores web
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Instalar nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+
+    - name: Configurar nginx para escuchar en todas las interfaces
+      lineinfile:
+        path: /etc/nginx/sites-available/default
+        regexp: 'listen\s+80 default_server;'
+        line: 'listen 0.0.0.0:80 default_server;'
+      notify: reload nginx
+
+    - name: Copiar página personalizada
+      copy:
+        src: site/index.html
+        dest: /var/www/html/index.html
+        owner: www-data
+        group: www-data
+        mode: '0644'
+
+    - name: Asegurar que nginx esté corriendo
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: reload nginx
+      service:
+        name: nginx
+        state: reloaded
